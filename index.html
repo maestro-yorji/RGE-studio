@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGE Studio</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>RGE Studio</h1>
+
+    <div class="editor">
+
+        <textarea
+            id="input"
+            placeholder="Paste your RGE commands here..."
+        ></textarea>
+
+        <textarea
+            id="output"
+            placeholder="Output..."
+            readonly
+        ></textarea>
+
+    </div>
+
+    <div class="buttons">
+
+        <button onclick="removeCommas()">Remove Commas</button>
+
+        <button onclick="removeSpaces()">Remove Extra Spaces</button>
+
+        <button onclick="copyOutput()">Copy Output</button>
+
+        <button onclick="clearBoxes()">Clear</button>
+
+    </div>
+
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
