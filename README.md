@@ -1,6 +1,6 @@
 # RGE Studio
 
-link - https://maestro-yorji.github.io/rge-studio/
+link - https://maestro-yorji.github.io/RGE-studio/
 
 Hi, this is a tool to make RGE editing a little easier. If you have to work on long sequences with tweens, move and such commands this thing will help ya. I found it easier to copy the commands and positions into a notepad before copying it back into the editor, but that was rather messy when I had to copy it line by line.
 
