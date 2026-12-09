@@ -1,37 +1,158 @@
-const input = document.getElementById("input");
-const output = document.getElementById("output");
+// ---------------------------------------------
+// RGE Studio - v0.2
+// Monaco editor + formatting tools + per-line copy
+// ---------------------------------------------
 
-function updateOutput(){
+let editor;
+let glyphs;  // decoration collection: the 📋 buttons
+let copied;  // decoration collection: green copied lines
+let next;    // decoration collection: "paste this one next" highlight
 
-    output.value = input.value;
+require.config({
+  paths: {
+    vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs",
+  },
+});
 
+require(["vs/editor/editor.main"], function () {
+  editor = monaco.editor.create(document.getElementById("editor-container"), {
+    value: "",
+    language: "plaintext",
+    theme: "vs-dark",
+    fontSize: 14,
+    minimap: { enabled: false },
+    automaticLayout: true,
+    glyphMargin: true, // room for the 📋 buttons next to line numbers
+  });
+
+  glyphs = editor.createDecorationsCollection();
+  copied = editor.createDecorationsCollection();
+  next = editor.createDecorationsCollection();
+
+  // Keep a 📋 on every non-empty line, even as you type/paste
+  editor.onDidChangeModelContent(refreshGlyphs);
+  refreshGlyphs();
+
+  // Clicking the 📋 in the gutter copies that line
+  editor.onMouseDown((e) => {
+    if (e.target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) {
+      copyLine(e.target.position.lineNumber);
+    }
+  });
+
+  setupToolbar();
+});
+
+// ---------- Per-line copy ----------
+
+function refreshGlyphs() {
+  const model = editor.getModel();
+  const decos = [];
+  for (let n = 1; n <= model.getLineCount(); n++) {
+    if (model.getLineContent(n).trim() !== "") {
+      decos.push({
+        range: new monaco.Range(n, 1, n, 1),
+        options: { glyphMarginClassName: "copy-glyph" },
+      });
+    }
+  }
+  glyphs.set(decos);
 }
 
-input.addEventListener("input", updateOutput);
+function copyLine(lineNumber) {
+  const model = editor.getModel();
+  const text = model.getLineContent(lineNumber).trim();
+  if (text === "") return;
 
-function removeCommas(){
-
-    output.value = output.value.replaceAll(",", "");
-
+  navigator.clipboard.writeText(text).then(() => {
+    markCopied(lineNumber);
+    highlightNext(lineNumber);
+  });
 }
 
-function removeSpaces(){
+function markCopied(lineNumber) {
+  const existing = copied.getRanges().map((r) => r.startLineNumber);
+  if (existing.includes(lineNumber)) return;
 
-    output.value = output.value.replace(/\s+/g," ");
-
+  const decos = existing.concat(lineNumber).map((n) => ({
+    range: new monaco.Range(n, 1, n, 1),
+    options: {
+      isWholeLine: true,
+      className: "line-copied",
+      beforeContentClassName: "copied-check",
+    },
+  }));
+  copied.set(decos);
 }
 
-function copyOutput(){
-
-    navigator.clipboard.writeText(output.value);
-
-    alert("Copied!");
-
+// Next line = first non-empty line after the one you just copied
+function highlightNext(fromLine) {
+  const model = editor.getModel();
+  for (let n = fromLine + 1; n <= model.getLineCount(); n++) {
+    if (model.getLineContent(n).trim() !== "") {
+      next.set([
+        {
+          range: new monaco.Range(n, 1, n, 1),
+          options: { isWholeLine: true, className: "line-next" },
+        },
+      ]);
+      editor.revealLineInCenterIfOutsideViewport(n);
+      return;
+    }
+  }
+  next.clear(); // that was the last line
 }
 
-function clearBoxes(){
+function resetProgress() {
+  copied.clear();
+  next.clear();
+}
 
-    input.value = "";
-    output.value = "";
+// ---------- Toolbar ----------
 
+function setupToolbar() {
+  document.getElementById("btn-remove-commas").addEventListener("click", removeCommas);
+  document.getElementById("btn-trim-spaces").addEventListener("click", trimSpaces);
+  document.getElementById("btn-copy-all").addEventListener("click", copyAll);
+  document.getElementById("btn-clear").addEventListener("click", clearEditor);
+  document.getElementById("btn-reset").addEventListener("click", resetProgress);
+}
+
+// Replaces the whole editor text but keeps Ctrl+Z working
+function replaceAll(text) {
+  const model = editor.getModel();
+  editor.executeEdits("rge-tools", [
+    { range: model.getFullModelRange(), text: text },
+  ]);
+  resetProgress(); // line positions changed, so old progress no longer applies
+}
+
+function removeCommas() {
+  replaceAll(editor.getValue().replace(/,/g, ""));
+}
+
+function trimSpaces() {
+  const updated = editor
+    .getValue()
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .join("\n");
+  replaceAll(updated);
+}
+
+function copyAll() {
+  navigator.clipboard.writeText(editor.getValue()).then(() => {
+    flashButton("btn-copy-all", "Copied!");
+  });
+}
+
+function clearEditor() {
+  replaceAll("");
+}
+
+function flashButton(buttonId, tempLabel) {
+  const btn = document.getElementById(buttonId);
+  const original = btn.textContent;
+  btn.textContent = tempLabel;
+  setTimeout(() => { btn.textContent = original; }, 900);
 }

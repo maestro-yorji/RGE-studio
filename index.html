@@ -1,48 +1,37 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RGE Studio</title>
-
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <title>RGE Studio</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-<div class="container">
+  <header class="topbar">
+    <span class="title">RGE Studio</span>
+    <span class="version">v0.2</span>
+  </header>
 
-    <h1>RGE Studio</h1>
+  <main class="app">
 
-    <div class="editor">
+    <!-- Monaco gets mounted into this div by script.js -->
+    <section id="editor-container"></section>
 
-        <textarea
-            id="input"
-            placeholder="Paste your RGE commands here..."
-        ></textarea>
+    <aside class="toolbar">
+      <h2>Formatting</h2>
+      <button id="btn-remove-commas">Remove commas</button>
+      <button id="btn-trim-spaces">Trim spaces</button>
+      <button id="btn-copy-all">Copy all</button>
+      <button id="btn-clear">Clear</button>
 
-        <textarea
-            id="output"
-            placeholder="Output..."
-            readonly
-        ></textarea>
+      <h2 class="section-gap">Progress</h2>
+      <button id="btn-reset">Reset progress</button>
+      <p class="hint">Click 📋 in the gutter to copy a line. Copied lines turn green; the next line is highlighted.</p>
+    </aside>
 
-    </div>
+  </main>
 
-    <div class="buttons">
-
-        <button onclick="removeCommas()">Remove Commas</button>
-
-        <button onclick="removeSpaces()">Remove Extra Spaces</button>
-
-        <button onclick="copyOutput()">Copy Output</button>
-
-        <button onclick="clearBoxes()">Clear</button>
-
-    </div>
-
-</div>
-
-<script src="script.js"></script>
-
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
