@@ -30,7 +30,10 @@ require(["vs/editor/editor.main"], function () {
   next = editor.createDecorationsCollection();
 
   // Keep a 📋 on every non-empty line, even as you type/paste
-  editor.onDidChangeModelContent(refreshGlyphs);
+  editor.onDidChangeModelContent(() => {
+    refreshGlyphs();
+    cleanupProgress();
+  });
   refreshGlyphs();
 
   // Clicking the 📋 in the gutter copies that line
@@ -74,15 +77,45 @@ function markCopied(lineNumber) {
   const existing = copied.getRanges().map((r) => r.startLineNumber);
   if (existing.includes(lineNumber)) return;
 
-  const decos = existing.concat(lineNumber).map((n) => ({
+  copied.set(existing.concat(lineNumber).map(copiedDecoration));
+}
+
+function copiedDecoration(n) {
+  return {
     range: new monaco.Range(n, 1, n, 1),
     options: {
       isWholeLine: true,
       className: "line-copied",
       beforeContentClassName: "copied-check",
     },
-  }));
-  copied.set(decos);
+  };
+}
+
+// Line number of the blue "next" highlight, or null if there isn't one
+function nextLineNumber() {
+  const r = next.getRanges();
+  return r.length ? r[0].startLineNumber : null;
+}
+
+// Copies the highlighted next line (or the first line not copied yet)
+function copyNextLine() {
+  const model = editor.getModel();
+  const done = new Set(copied.getRanges().map((r) => r.startLineNumber));
+
+  let target = nextLineNumber();
+  if (target === null || model.getLineContent(target).trim() === "") {
+    target = null;
+    for (let n = 1; n <= model.getLineCount(); n++) {
+      if (model.getLineContent(n).trim() !== "" && !done.has(n)) { target = n; break; }
+    }
+  }
+
+  if (target === null) {
+    flashButton("btn-copy-next", "All lines done!");
+    return;
+  }
+  copyLine(target);
+  flashButton("btn-copy-next", "Copied line " + target);
 }
 
 // Next line = first non-empty line after the one you just copied
@@ -103,6 +136,19 @@ function highlightNext(fromLine) {
   next.clear(); // that was the last line
 }
 
+// After edits/deletions Monaco can squash marks onto the same line.
+// Keep one mark per line, and only on lines that still have text.
+function cleanupProgress() {
+  const model = editor.getModel();
+  const hasText = (n) => n <= model.getLineCount() && model.getLineContent(n).trim() !== "";
+
+  const lines = [...new Set(copied.getRanges().map((r) => r.startLineNumber))].filter(hasText);
+  copied.set(lines.map(copiedDecoration));
+
+  const nextLine = nextLineNumber();
+  if (nextLine !== null && !hasText(nextLine)) next.clear();
+}
+
 function resetProgress() {
   copied.clear();
   next.clear();
@@ -115,6 +161,7 @@ function setupToolbar() {
   document.getElementById("btn-trim-spaces").addEventListener("click", trimSpaces);
   document.getElementById("btn-copy-all").addEventListener("click", copyAll);
   document.getElementById("btn-clear").addEventListener("click", clearEditor);
+  document.getElementById("btn-copy-next").addEventListener("click", copyNextLine);
   document.getElementById("btn-reset").addEventListener("click", resetProgress);
 }
 
